@@ -78,27 +78,32 @@ const auth: FastifyPluginAsyncZod = async (fastify): Promise<void> => {
     );
 
     fastify.post('/logout', {schema: logoutUserSchema}, async (req, res): Promise<void> => {
+        let sessionId: string | undefined;
+
         try {
             await req.jwtVerify({onlyCookie: true});
-            const sessionId = req.user.sessionId;
-            !!sessionId && (await sessionsService.deleteSession(sessionId));
+            sessionId = req.user.sessionId;
         } catch {
             fastify.log.info('Force logout');
         }
 
         void res.clearCookie(RefreshCookieName, {path: refreshCookieOptions.path});
+        !!sessionId && (await sessionsService.deleteSession(sessionId));
         void res.send({message: 'Logout successfully'});
     });
 
     fastify.post('/logout-all', {schema: logoutUserSchema}, async (req, res): Promise<void> => {
+        let userId: number | undefined;
+
         try {
             await req.jwtVerify({onlyCookie: true});
-            await sessionsService.deleteAllSessions(req.user.id);
+            userId = req.user.id;
         } catch {
             fastify.log.info('Force logout');
         }
 
         void res.clearCookie(RefreshCookieName, {path: refreshCookieOptions.path});
+        !!userId && (await sessionsService.deleteAllSessions(userId));
         void res.send({message: 'Logout successfully'});
     });
 
