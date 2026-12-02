@@ -99,6 +99,12 @@ describe('App', () => {
             expect($<HTMLButtonElement>('[data-action="undo"]').disabled).toBe(true);
         });
 
+        it('Set with an empty field does nothing', () => {
+            click('increment');
+            click('set');
+            expect(counter()).toBe('1');
+        });
+
         it('Enter submits only while the input is focused', () => {
             const input = $<HTMLInputElement>('[data-action="input"]');
             type('9');

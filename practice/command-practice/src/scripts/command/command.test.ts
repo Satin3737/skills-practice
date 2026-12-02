@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import Counter from '@/scripts/Counter';
 import {CommandsRunner, DecrementCommand, IncrementCommand, ResetCommand, SetCommand} from './';
 
@@ -14,6 +14,16 @@ describe('Counter', () => {
         expect(counter.count).toBe(42);
         counter.reset();
         expect(counter.count).toBe(0);
+    });
+
+    it('notifies about every change', () => {
+        const seen: number[] = [];
+        const counter: Counter = new Counter(() => seen.push(counter.count));
+        counter.increment();
+        counter.decrement();
+        counter.count = 42;
+        counter.reset();
+        expect(seen).toEqual([1, 0, 42, 0]);
     });
 });
 
@@ -36,6 +46,22 @@ describe('commands', () => {
         expect(counter.count).toBe(expected);
         command.undo();
         expect(counter.count).toBe(5);
+    });
+
+    it('undo without exec throws and keeps the value', () => {
+        const command = new IncrementCommand(counter);
+        expect(() => command.undo()).toThrow('Command is not executed');
+        expect(counter.count).toBe(5);
+    });
+
+    it('repeated exec without undo throws and keeps the backup', () => {
+        const command = new IncrementCommand(counter);
+        command.exec();
+        expect(() => command.exec()).toThrow('Command is already executed');
+        expect(counter.count).toBe(6);
+        command.undo();
+        expect(counter.count).toBe(5);
+        expect(() => command.undo()).toThrow('Command is not executed');
     });
 });
 
@@ -79,6 +105,38 @@ describe('CommandsRunner', () => {
         runner.redo();
         expect(counter.count).toBe(10);
         expect(runner.canRedo).toBe(false);
+    });
+
+    it('repeats undo and redo of the same commands', () => {
+        runner.runCommand(new IncrementCommand(counter));
+        runner.runCommand(new SetCommand(counter, 10));
+
+        for (let i = 0; i < 2; i++) {
+            runner.undo();
+            runner.undo();
+            expect(counter.count).toBe(0);
+            runner.redo();
+            runner.redo();
+            expect(counter.count).toBe(10);
+            expect(runner.canUndo).toBe(true);
+        }
+    });
+
+    it('notifies after the history is updated, and not on no-ops', () => {
+        const onChange = vi.fn(() => [observed.canUndo, observed.canRedo]);
+        const observed: CommandsRunner = new CommandsRunner(onChange);
+        observed.undo();
+        observed.redo();
+        expect(onChange).not.toHaveBeenCalled();
+
+        observed.runCommand(new IncrementCommand(counter));
+        observed.undo();
+        observed.redo();
+        expect(onChange.mock.results.map(result => result.value)).toEqual([
+            [true, false],
+            [false, true],
+            [true, false]
+        ]);
     });
 
     it('running a new command clears the redo history', () => {
