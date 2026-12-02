@@ -11,8 +11,8 @@ class App {
     private readonly input: HTMLInputElement;
 
     public constructor() {
-        this.counter = new Counter();
-        this.commandsRunner = new CommandsRunner();
+        this.counter = new Counter(() => this.updateCounterDisplay());
+        this.commandsRunner = new CommandsRunner(() => this.updateBtnsStates());
 
         this.counterDisplay = queryOrThrow<HTMLHeadingElement>('[data-counter]');
         this.undoBtn = queryOrThrow<HTMLButtonElement>('[data-action="undo"]');
@@ -46,11 +46,7 @@ class App {
                 case 'redo':
                     this.commandsRunner.redo();
                     break;
-                default:
-                    return;
             }
-
-            this.update();
         });
     }
 
@@ -65,20 +61,17 @@ class App {
             if (document.activeElement === this.input && e.key === 'Enter') {
                 e.preventDefault();
                 this.submitInput();
-                this.update();
             }
 
             if (e.ctrlKey || e.metaKey) {
                 if (e.key === 'z') {
                     e.preventDefault();
                     this.commandsRunner.undo();
-                    this.update();
                 }
 
                 if (e.key === 'y') {
                     e.preventDefault();
                     this.commandsRunner.redo();
-                    this.update();
                 }
             }
         });
@@ -86,7 +79,7 @@ class App {
 
     private submitInput(): void {
         const count = Number(this.input.value);
-        if (!Number.isFinite(count)) return;
+        if (!this.input.value || !Number.isFinite(count)) return;
         this.commandsRunner.runCommand(new SetCommand(this.counter, count));
         this.input.value = '';
     }
@@ -100,13 +93,9 @@ class App {
         this.redoBtn.disabled = !this.commandsRunner.canRedo;
     }
 
-    private update(): void {
+    private init(): void {
         this.updateCounterDisplay();
         this.updateBtnsStates();
-    }
-
-    private init(): void {
-        this.update();
         this.listenButtons();
         this.listenInput();
         this.listenKeyDown();

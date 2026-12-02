@@ -1,5 +1,10 @@
 class Counter {
+    private readonly onChange?: () => void;
     private _count: number = 0;
+
+    public constructor(onChange?: () => void) {
+        this.onChange = onChange;
+    }
 
     public get count(): number {
         return this._count;
@@ -7,18 +12,19 @@ class Counter {
 
     public set count(value: number) {
         this._count = value;
+        this.onChange?.();
     }
 
     public increment(): void {
-        this._count++;
+        this.count++;
     }
 
     public decrement(): void {
-        this._count--;
+        this.count--;
     }
 
     public reset(): void {
-        this._count = 0;
+        this.count = 0;
     }
 }
 

@@ -1,8 +1,13 @@
 import type Command from './Command';
 
 class CommandsRunner {
+    private readonly onChange?: () => void;
     private undoList: Command[] = [];
     private redoList: Command[] = [];
+
+    public constructor(onChange?: () => void) {
+        this.onChange = onChange;
+    }
 
     public get canUndo(): boolean {
         return !!this.undoList.length;
@@ -16,6 +21,7 @@ class CommandsRunner {
         command.exec();
         this.undoList.push(command);
         this.redoList = [];
+        this.onChange?.();
     }
 
     public undo(): void {
@@ -23,6 +29,7 @@ class CommandsRunner {
         if (!command) return;
         command.undo();
         this.redoList.push(command);
+        this.onChange?.();
     }
 
     public redo(): void {
@@ -30,6 +37,7 @@ class CommandsRunner {
         if (!command) return;
         command.exec();
         this.undoList.push(command);
+        this.onChange?.();
     }
 }
 

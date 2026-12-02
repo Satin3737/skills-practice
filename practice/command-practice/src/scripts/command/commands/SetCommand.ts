@@ -2,7 +2,7 @@ import type Counter from '@/scripts/Counter';
 import BaseCounterCommand from './BaseCounterCommand';
 
 class SetCommand extends BaseCounterCommand {
-    private count: number;
+    private readonly count: number;
 
     public constructor(counter: Counter, count: number) {
         super(counter);
